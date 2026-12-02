@@ -164,7 +164,7 @@ export function PriceHistoryPanel({ api, base, extra = {}, compact = false, onOp
         <Button size="sm" variant="ghost" icon="list" onClick={() => setTable(!table)}>{table ? "Tabloyu gizle" : "Tablo görünümü"}</Button>
       </div>
       {table && data && (
-        <DataTable dense pageSize={20} rows={series.flatMap((s, i) => s.points.map((p, j) => ({ id: `${s.key}-${j}`, site: s.label || s.key, key: s.key, i, ...p })))} onRowClick={onOpenSearch ? (r) => onOpenSearch(r.searchId, r) : undefined}
+        <DataTable dense pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" rows={series.flatMap((s, i) => s.points.map((p, j) => ({ id: `${s.key}-${j}`, site: s.label || s.key, key: s.key, i, ...p })))} onRowClick={onOpenSearch ? (r) => onOpenSearch(r.searchId, r) : undefined}
           columns={[
             { key: "t", title: axis === "checkin" ? "Giriş" : "Arama", primary: true, render: (r) => (axis === "checkin" ? r.t : fmtDate(r.t)) },
             { key: "site", title: "Site", render: (r) => <span className="sr-row center" style={{ gap: 6 }}><span className="sr-swatch" style={{ background: chartColor(r.key, r.i, dark).color }} />{r.site}</span> },

@@ -85,7 +85,7 @@ function SystemReport() {
       </div>
       <div style={{ marginTop: 18 }}>
         <h4 style={{ marginBottom: 8 }}>Site performansı</h4>
-        <DataTable dense rows={stats} pageSize={0} columns={[
+        <DataTable dense rows={stats} pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" columns={[
           { key: "label", title: "Site", primary: true, render: (s) => <span className="sr-row center" style={{ gap: 6 }}><span className="sr-swatch" style={{ background: chartColor(s.provider, 0, dark).color }} />{s.label}</span> },
           { key: "observations", title: "Gözlem", render: (s) => s.observations },
           { key: "priced", title: "Fiyatlı", render: (s) => `${s.priced} (${pct(s.observations ? (s.priced / s.observations) * 100 : 0)})` },
@@ -98,7 +98,7 @@ function SystemReport() {
       </div>
       <div style={{ marginTop: 18 }}>
         <h4 style={{ marginBottom: 8 }}>Müşteri bazında kullanım</h4>
-        <DataTable dense rows={perClient.map((c) => ({ id: c.clientId, ...c }))} pageSize={0} onRowClick={(c) => { location.hash = `reports/${c.clientId}`; }} columns={[
+        <DataTable dense rows={perClient.map((c) => ({ id: c.clientId, ...c }))} pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" onRowClick={(c) => { location.hash = `reports/${c.clientId}`; }} columns={[
           { key: "client", title: "Müşteri", primary: true, render: (c) => c.client || `#${c.clientId}` },
           { key: "searches", title: "Anlık", render: (c) => c.searches },
           { key: "scheduledRuns", title: "Planlı", render: (c) => c.scheduledRuns },

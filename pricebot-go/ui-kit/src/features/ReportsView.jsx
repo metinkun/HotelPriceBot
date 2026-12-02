@@ -88,7 +88,7 @@ function CompareTab({ api, base, extra, filters, hotelId, setHotelId, sq, onOpen
       {mode === "latest" && unavailable.length > 0 && <div className="muted small" style={{ marginTop: 10 }}>Son aramada fiyat vermeyen: {unavailable.map((r) => r.label).join(", ")}</div>}
       <div style={{ marginTop: 18 }}>
         <h4 style={{ marginBottom: 8 }}>Dönem istatistikleri</h4>
-        <DataTable dense rows={stats} pageSize={0} columns={[
+        <DataTable dense rows={stats} pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" columns={[
           { key: "label", title: "Site", primary: true, render: (s) => <span className="sr-row center" style={{ gap: 6 }}><span className="sr-swatch" style={{ background: chartColor(s.provider, 0, dark).color }} />{s.label}</span> },
           { key: "lastPrice", title: "Son", render: (s) => fmtTL(s.lastPrice), sortValue: (s) => s.lastPrice ?? Infinity },
           { key: "minPrice", title: "En düşük", render: (s) => fmtTL(s.minPrice), sortValue: (s) => s.minPrice ?? Infinity },
@@ -129,7 +129,7 @@ function HotelsTab({ api, base, extra, filters, sq, onOpenSearch }) {
       {err && <Alert tone="bad">{err}</Alert>}
       <Fade loading={loading}>{loading && !data ? <Skeleton h={320} /> : <LineChart series={series} height={320} yFormat={f.y} tipFormat={f.tip} unit={f.unit} onPointClick={onOpenSearch ? (p) => onOpenSearch(p.searchId, p) : undefined} emptyText={ids.length ? "Seçili oteller için bu dönemde veri yok" : "Otel seçin"} />}</Fade>
       {rows.length > 0 && <div style={{ marginTop: 16 }}>
-        <DataTable dense rows={rows} pageSize={0} columns={[
+        <DataTable dense rows={rows} pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" columns={[
           { key: "label", title: "Otel", primary: true, render: (s) => <span className="sr-row center" style={{ gap: 6 }}><span className="sr-swatch" style={{ background: chartColor(s.key, rows.indexOf(s)).color }} />{s.label}</span> },
           { key: "last", title: "Son", render: (s) => (s.last == null ? "—" : f.tip(s.last) + f.unit) },
           { key: "min", title: "En düşük", render: (s) => (s.min == null ? "—" : f.tip(s.min) + f.unit) },
@@ -163,7 +163,7 @@ function RoomsTab({ api, base, extra, filters, hotelId, setHotelId, sq, onOpenSe
       {(data?.series?.length || 0) > 8 && <div className="muted small" style={{ marginTop: 6 }}>{data.series.length - 8} oda tipi daha var; en sık görülen 8 tanesi çizildi. Tam liste aşağıdaki tabloda.</div>}
       {latest && <div style={{ marginTop: 18 }}>
         <div className="sr-row between center" style={{ marginBottom: 8 }}><h4>Son aramadaki oda listesi</h4><div className="muted small">{fmtDate(latest.at)} · {latest.checkIn} → {latest.checkOut}{onOpenSearch && <> · <a href="#" onClick={(e) => { e.preventDefault(); onOpenSearch(latest.searchId); }}>aramayı aç</a></>}</div></div>
-        <DataTable dense rows={latest.rooms.map((r, i) => ({ id: i, ...r }))} pageSize={0} columns={[
+        <DataTable dense rows={latest.rooms.map((r, i) => ({ id: i, ...r }))} pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" columns={[
           { key: "roomName", title: "Oda", primary: true, render: (r) => r.roomName || "—", sub: (r) => r.boardType || "" },
           { key: "price", title: "Fiyat", render: (r) => fmtTL(r.price), sortValue: (r) => r.price ?? Infinity },
           { key: "listPrice", title: "Liste", render: (r) => fmtTL(r.listPrice), hideOnMobile: true },
@@ -195,7 +195,7 @@ function SitesTab({ api, base, extra, filters, hotelId, setHotelId, sq }) {
       <h4 style={{ margin: "4px 0 10px" }}>{M.label}</h4>
       <Fade loading={loading}>{loading && !data ? <Skeleton h={260} /> : <HBar items={items} format={(v) => M.fmt(v)} max={M.max} emptyText="Bu dönemde gözlem yok" />}</Fade>
       <div style={{ marginTop: 18 }}>
-        <DataTable dense rows={stats} pageSize={0} columns={[
+        <DataTable dense rows={stats} pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" columns={[
           { key: "label", title: "Site", primary: true, render: (s) => <span className="sr-row center" style={{ gap: 6 }}><span className="sr-swatch" style={{ background: chartColor(s.provider, 0, dark).color }} />{s.label}</span> },
           { key: "observations", title: "Gözlem", render: (s) => s.observations },
           { key: "priced", title: "Fiyatlı", render: (s) => `${s.priced} (${pct(s.observations ? (s.priced / s.observations) * 100 : 0)})` },
@@ -238,7 +238,7 @@ function SummaryTab({ api, base, extra, sq }) {
       {movers.length > 0 && <div style={{ marginTop: 18 }}>
         <h4 style={{ marginBottom: 8 }}>Dönemde en çok değişen oteller</h4>
         <div className="muted small" style={{ marginBottom: 8 }}>Sitelerin en ucuz fiyatı, dönemin ilk ve son gözlemi arasında.</div>
-        <DataTable dense rows={movers.map((m) => ({ id: m.hotelId, ...m }))} pageSize={0} columns={[
+        <DataTable dense rows={movers.map((m) => ({ id: m.hotelId, ...m }))} pageSize={0} maxHeight="min(560px, max(320px, calc(100vh - 280px)))" columns={[
           { key: "hotelName", title: "Otel", primary: true, render: (m) => m.hotelName || m.hotelId },
           { key: "first", title: "İlk", render: (m) => fmtTL(m.first) },
           { key: "last", title: "Son", render: (m) => fmtTL(m.last) },
