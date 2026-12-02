@@ -144,7 +144,7 @@ export function DataTable({ columns, rows = [], rowKey, actions, onRowDoubleClic
           </tbody>
         </table>
       </div>
-      <div className="sr-cards-mobile">
+      <div className="sr-cards-mobile" style={maxHeight ? { maxHeight, overflowY: "auto", overscrollBehavior: "contain" } : undefined}>
         {!loading && filtered.length === 0 && <EmptyState icon={empty?.icon} title={filtering ? "Sonuç bulunamadı" : (empty?.title || "Kayıt yok")} text={empty?.text} action={empty?.action} />}
         {visible.map((r, i) => {
           const k = key(r, i);

@@ -58,9 +58,10 @@ export default function History({ me, param }) {
           emptyAction={<Button size="sm" icon="plus" onClick={() => { location.hash = "hotels"; }}>Otel ekle</Button>} />
         <div className="muted small" style={{ marginTop: 6 }}>Daha fazla grafik ve filtre için <a href="#reports">Raporlar</a> sayfasına gidin.</div>
       </div>
-      <div className="sr-row start" style={{ gap: 16 }}>
+      {/* Liste ve detay: her biri kendi icinde kayar (sayfa boyu uzamaz) */}
+      <div className="sr-row start sr-pane-h" style={{ gap: 16, alignItems: "flex-start" }}>
         <div style={{ flex: "1 1 360px", maxWidth: 480, minWidth: 0 }}>
-          <DataTable dense rows={rows} loading={loading} pageSize={30} selectedKey={sel?.id} onRowClick={selectRow} onRowDoubleClick={async (s) => { try { setDetail({ search: await api("/api/portal/searches/" + s.id) }); } catch (e) { setErr(e.message); } }}
+          <DataTable dense rows={rows} loading={loading} pageSize={0} maxHeight="var(--pane-h)" selectedKey={sel?.id} onRowClick={selectRow} onRowDoubleClick={async (s) => { try { setDetail({ search: await api("/api/portal/searches/" + s.id) }); } catch (e) { setErr(e.message); } }}
             columns={[
               { key: "createdAt", title: "Arama", primary: true, render: (s) => fmtDate(s.createdAt), sub: (s) => { const r = req(s); return `${s.kind === "packages" ? "Paket" : "Otel"} · ${(r.hotelIds || []).length} otel · ${when(r)}`; } },
               { key: "status", title: "Durum", render: (s) => <Badge tone={statusTone(s.status)}>{statusLabel(s.status)}</Badge>, filterValue: (s) => statusLabel(s.status) },
@@ -74,8 +75,10 @@ export default function History({ me, param }) {
         <div id="history-detail" style={{ flex: "2 1 520px", minWidth: 0 }}>
           {!sel ? <Card><EmptyState icon="search" title="Bir arama seçin" text="Detay ve karşılaştırma tablosu burada görünür." /></Card> : (
             <Card title={`Arama #${sel.id}`} subtitle={`${sel.result?.checkIn || ""} → ${sel.result?.checkOut || ""} · ${fmtDate(sel.createdAt)}`} actions={<><Badge tone={statusTone(sel.status)}>{statusLabel(sel.status)}</Badge>{sel.scheduleId && <Badge tone="info" dot={false}>{schedName(sel.scheduleId)}</Badge>}</>}>
-              {sel.error && <Alert tone="bad">{sel.error}</Alert>}
-              {sel.result ? <ResultTable result={sel.result} providers={me.providers} kind={sel.kind} ownHotelId={me.client?.kind === "otel" ? me.client?.ownHotelId : null} /> : <div className="muted">Sonuç bekleniyor…</div>}
+              <div className="sr-pane-scroll" style={{ "--pane-h": "max(360px, calc(100vh - 290px))" }}>
+                {sel.error && <Alert tone="bad">{sel.error}</Alert>}
+                {sel.result ? <ResultTable result={sel.result} providers={me.providers} kind={sel.kind} ownHotelId={me.client?.kind === "otel" ? me.client?.ownHotelId : null} /> : <div className="muted">Sonuç bekleniyor…</div>}
+              </div>
             </Card>
           )}
         </div>

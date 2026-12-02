@@ -389,6 +389,11 @@ button { font-family: inherit; }
 .sr-checkrow input { accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; }
 .sr-checkrow-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Ic kaydirmali bolme: masaustunde ekrana sigacak sabit yukseklik, icerik kendi icinde kayar; mobilde serbest */
+.sr-pane-h { --pane-h: max(420px, calc(100vh - 200px)); }
+.sr-pane-scroll { overflow-y: auto; max-height: var(--pane-h, max(420px, calc(100vh - 200px))); overscroll-behavior: contain; }
+@media (max-width: 860px) { .sr-pane-h { --pane-h: 70vh; } .sr-pane-scroll { max-height: 60vh; } }
+
 /* ---- Grafikler ---- */
 .sr-chart { position: relative; width: 100%; min-width: 0; }
 .sr-chart > svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
