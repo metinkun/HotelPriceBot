@@ -198,11 +198,23 @@ func (s *Server) reportPriceHistory(w http.ResponseWriter, r *http.Request, clie
 		minSeries = &mins[0]
 	}
 	hotelName := ""
-	if len(obs) > 0 {
-		hotelName = obs[0].HotelName
+	runs := map[int64]bool{}
+	for _, o := range obs {
+		if hotelName == "" {
+			hotelName = o.HotelName
+		}
+		runs[o.SearchID] = true
 	}
-	writeJSON(w, 200, map[string]any{"hotelId": hotelID, "hotelName": hotelName, "axis": axis, "metric": metric, "from": sc.from.Format("2006-01-02"), "to": sc.to.Add(-time.Second).Format("2006-01-02"),
-		"series": series, "cheapest": minSeries, "providerStats": stats, "observations": len(obs)})
+	out := map[string]any{"hotelId": hotelID, "hotelName": hotelName, "axis": axis, "metric": metric, "from": sc.from.Format("2006-01-02"), "to": sc.to.Add(-time.Second).Format("2006-01-02"),
+		"series": series, "cheapest": minSeries, "providerStats": stats, "observations": len(obs), "runs": len(runs)}
+	// Plan kapsamı: grafik tek bir planlı aramaya daraltılmışsa adı ve durumu da döner (başlıkta gösterilir)
+	if sc.scheduleID != nil {
+		out["scheduleId"] = *sc.scheduleID
+		if sch, err := s.db.GetSchedule(r.Context(), clientID, *sc.scheduleID); err == nil && sch != nil {
+			out["schedule"] = map[string]any{"id": sch.ID, "name": sch.Name, "isActive": sch.IsActive, "kind": sch.Kind}
+		}
+	}
+	writeJSON(w, 200, out)
 }
 
 // compare: bir otelde site karsilastirmasi (son gozlem + donem istatistikleri)

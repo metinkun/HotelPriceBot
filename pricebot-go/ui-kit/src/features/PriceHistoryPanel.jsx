@@ -4,7 +4,7 @@ import { Card, EmptyState, Skeleton, Alert } from "../Card.jsx";
 import { Button } from "../Button.jsx";
 import { DataTable } from "../Table.jsx";
 import { LineChart, Delta, fmtCompact, chartColor, useIsDark } from "../Chart.jsx";
-import { fmtTL, fmtDate, fmtDay } from "../format.js";
+import { fmtTL, fmtDate, fmtDay, parseReq } from "../format.js";
 
 export const qs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}=${encodeURIComponent(Array.isArray(v) ? v.join(",") : v)}`).join("&");
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -36,6 +36,15 @@ export function ScopeBar({ scope, onChange, dataFrom, children }) {
   );
 }
 export const defaultScope = () => ({ range: "90", source: "all", custom: { from: daysAgo(90), to: iso(new Date()) } });
+
+/** Planli aramanin kapsadigi otel kimlikleri (request JSON'undan). */
+export const scheduleHotelIds = (sch) => (parseReq(sch?.request).hotelIds || []).map(String);
+/** Varsayilan plan: seceli oteli iceren planlar icinde aktif ve en son calisan. Yoksa "" (tum aramalar). */
+export function autoSchedule(schedules, hotelId) {
+  const list = (schedules || []).filter((x) => scheduleHotelIds(x).includes(String(hotelId)));
+  list.sort((a, b) => (Number(b.isActive) - Number(a.isActive)) || (new Date(b.lastRunAt || 0) - new Date(a.lastRunAt || 0)) || (b.id - a.id));
+  return list.length ? list[0].id : "";
+}
 export const scopeQuery = (scope, dataFrom) => ({ ...rangeToDates(scope.range, scope.custom, dataFrom), source: scope.source === "all" ? "" : scope.source });
 
 /** KPI kutulari */
@@ -46,13 +55,17 @@ export function Kpis({ items }) {
 /**
  * Fiyat gecmisi paneli: otel + site(ler) + donem secimi, KPI'lar ve cok serili cizgi grafigi.
  * props: api(path), base ("/api/portal/reports" | "/api/admin/reports"), extra ({clientId}) , compact (gecmis ekrani),
- *        onOpenSearch(searchId), hotelId/onHotelChange (kontrollu secim, opsiyonel), scope/onScope (disaridan kapsam), filters (onceden yuklenmis)
+ *        onOpenSearch(searchId), hotelId/onHotelChange (kontrollu secim, opsiyonel), scope/onScope (disaridan kapsam), filters (onceden yuklenmis),
+ *        scheduleId/onScheduleChange (kontrollu plan secimi: null = henuz karar verilmedi -> otomatik, "" = tum aramalar, sayi = plan),
+ *        selectedSearchId (listede secili arama; grafikte dikey cizgiyle isaretlenir)
  */
-export function PriceHistoryPanel({ api, base, extra = {}, compact = false, onOpenSearch, hotelId: hotelProp, onHotelChange, scope: scopeProp, onScope, filters: filtersProp, title = "Fiyat değişimi", emptyAction }) {
+export function PriceHistoryPanel({ api, base, extra = {}, compact = false, onOpenSearch, hotelId: hotelProp, onHotelChange, scope: scopeProp, onScope, filters: filtersProp, title = "Fiyat değişimi", emptyAction, scheduleId: scheduleProp, onScheduleChange, selectedSearchId }) {
   const dark = useIsDark();
   const [filters, setFilters] = useState(filtersProp || null);
   const [hotelState, setHotelState] = useState("");
   const hotelId = hotelProp ?? hotelState; const setHotel = onHotelChange || setHotelState;
+  const [schedState, setSchedState] = useState(null);
+  const scheduleId = scheduleProp !== undefined ? scheduleProp : schedState; const setSchedule = onScheduleChange || setSchedState;
   const [providers, setProviders] = useState([]); // bos = tum siteler
   const [scopeState, setScopeState] = useState(defaultScope);
   const scope = scopeProp || scopeState; const setScope = onScope || setScopeState;
@@ -66,11 +79,21 @@ export function PriceHistoryPanel({ api, base, extra = {}, compact = false, onOp
 
   useEffect(() => { if (filtersProp) { setFilters(filtersProp); return; } api(`${base}/filters?${qs(extra)}`).then(setFilters).catch((e) => setErr(e.message)); }, [extra.clientId]);
   useEffect(() => { if (filters && !hotelId && filters.defaultHotelId) setHotel(filters.defaultHotelId); }, [filters]);
+  // Plan secimi: karar verilmemisse (null) oteli iceren en guncel aktif plan; secili plan oteli kapsamiyorsa yeniden sec
+  const schedules = filters?.schedules || [];
+  const schedOf = (id) => schedules.find((x) => x.id === Number(id));
   useEffect(() => {
-    if (!filters || !hotelId) { if (filters && !filters.hotels?.length) setLoading(false); return; }
+    if (!filters || !hotelId) return;
+    if (scheduleId === null || scheduleId === undefined) setSchedule(autoSchedule(schedules, hotelId));
+    else if (scheduleId !== "" && schedOf(scheduleId) && !scheduleHotelIds(schedOf(scheduleId)).includes(String(hotelId))) setSchedule(autoSchedule(schedules, hotelId));
+  }, [filters, hotelId]);
+  const schedNum = scheduleId !== "" && scheduleId != null ? Number(scheduleId) : null;
+  useEffect(() => {
+    if (!filters || !hotelId || scheduleId === null || scheduleId === undefined) { if (filters && !filters.hotels?.length) setLoading(false); return; }
     setLoading(true); setErr("");
-    api(`${base}/price-history?${qs({ ...extra, hotelId, providers, metric, axis, ...scopeQuery(scope, filters.dataFrom) })}`).then(setData).catch((e) => setErr(e.message)).finally(() => setLoading(false));
-  }, [filters, hotelId, providers.join(","), metric, axis, scope.range, scope.source, scope.custom.from, scope.custom.to]);
+    const sq = scopeQuery(scope, filters.dataFrom); if (schedNum) sq.source = ""; // plan secildiyse kaynak zaten "planli"
+    api(`${base}/price-history?${qs({ ...extra, hotelId, scheduleId: schedNum, providers, metric, axis, ...sq })}`).then(setData).catch((e) => setErr(e.message)).finally(() => setLoading(false));
+  }, [filters, hotelId, schedNum, providers.join(","), metric, axis, scope.range, scope.source, scope.custom.from, scope.custom.to]);
 
   const f = metricFmt(metric);
   const series = useMemo(() => {
@@ -95,18 +118,33 @@ export function PriceHistoryPanel({ api, base, extra = {}, compact = false, onOp
   ] : null;
 
   const noHotels = filters && !filters.hotels?.length;
+  // Kapsam satiri: hangi otel, hangi plan (veya tum aramalar), hangi donem, kac calistirma
+  const hotelName = data?.hotelName || filters?.hotels?.find((h) => String(h.hotelId) === String(hotelId))?.name || "";
+  const sched = data?.schedule || schedOf(schedNum);
+  const scopeText = data ? [hotelName, schedNum ? (sched ? `Plan: ${sched.name}${sched.isActive === false ? " (pasif)" : ""}` : `Plan #${schedNum}`) : (scope.source === "scheduled" ? "Tüm planlı aramalar" : scope.source === "instant" ? "Yalnızca anlık aramalar" : "Tüm aramalar (planlı + anlık)"), `${fmtDay(data.from)} – ${fmtDay(data.to)}`, `${data.runs ?? 0} çalıştırma`].filter(Boolean).join(" · ") : "";
+  const inPlan = schedules.filter((x) => scheduleHotelIds(x).includes(String(hotelId)));
+  const outPlan = schedules.filter((x) => !inPlan.includes(x));
+  const schedOpt = (x) => <option key={x.id} value={x.id}>{x.name}{x.isActive ? "" : " (pasif)"}</option>;
   const body = (
     <>
       <div className="sr-filters">
         <Field label="Otel" style={{ minWidth: 220, flex: compact ? "1 1 220px" : "0 1 320px" }}>
           <Select value={hotelId} onChange={(e) => setHotel(e.target.value)}>{(filters?.hotels || []).map((h) => <option key={h.hotelId} value={h.hotelId}>{h.name}</option>)}</Select>
         </Field>
+        <Field label="Planlı arama" hint={compact ? null : "Tek plan seçince grafik yalnızca o planın çalıştırmalarını gösterir; parametreler aynı olduğu için fiyatlar birebir karşılaştırılır."} style={{ minWidth: 200, flex: compact ? "1 1 200px" : "0 1 280px" }}>
+          <Select value={scheduleId ?? ""} onChange={(e) => setSchedule(e.target.value ? Number(e.target.value) : "")}>
+            <option value="">Tümü (planlı + anlık)</option>
+            {inPlan.map(schedOpt)}
+            {outPlan.length > 0 && <optgroup label="Bu oteli içermeyen planlar">{outPlan.map(schedOpt)}</optgroup>}
+          </Select>
+        </Field>
         <Field label="Ölçü"><Segmented value={metric} onChange={setMetric} options={METRICS} /></Field>
         <Field label="Yatay eksen"><Segmented value={axis} onChange={setAxis} options={AXES} /></Field>
         {!scopeProp && <Field label="Dönem"><Segmented value={scope.range} onChange={(range) => setScope({ ...scope, range })} options={RANGE_PRESETS} /></Field>}
         {!scopeProp && scope.range === "custom" && <><Field label="Başlangıç"><Input type="date" value={scope.custom.from} onChange={(e) => setScope({ ...scope, custom: { ...scope.custom, from: e.target.value } })} /></Field><Field label="Bitiş"><Input type="date" value={scope.custom.to} onChange={(e) => setScope({ ...scope, custom: { ...scope.custom, to: e.target.value } })} /></Field></>}
-        {!scopeProp && <Field label="Kaynak"><Segmented value={scope.source} onChange={(source) => setScope({ ...scope, source })} options={SOURCES} /></Field>}
+        {!scopeProp && !schedNum && <Field label="Kaynak"><Segmented value={scope.source} onChange={(source) => setScope({ ...scope, source })} options={SOURCES} /></Field>}
       </div>
+      {!compact && scopeText && <div className="sr-scope muted small" style={{ marginBottom: 8 }}>Gösterilen: <b>{scopeText}</b></div>}
       <Field label={providers.length ? `Siteler (${providers.length} seçili)` : "Siteler (tümü)"} hint={compact ? null : "Seçim yoksa tüm siteler çizilir. Grafik altındaki açıklamadan tek tek gizleyebilirsiniz."}>
         <div className="sr-row center" style={{ gap: 8 }}>
           <ChipSelect value={providers} onChange={setProviders} options={providerOpts} />
@@ -117,12 +155,12 @@ export function PriceHistoryPanel({ api, base, extra = {}, compact = false, onOp
       {kpis && <Kpis items={kpis} />}
       <div style={{ opacity: loading ? 0.5 : 1, transition: "opacity .2s", marginTop: kpis ? 0 : 12 }}>
         {loading && !data ? <Skeleton h={compact ? 220 : 300} /> : (
-          <LineChart series={series} height={compact ? 240 : 320} yFormat={f.y} tipFormat={f.tip} unit={f.unit} emphasizeKey="min" onPointClick={onOpenSearch ? (p) => onOpenSearch(p.searchId, p) : undefined}
-            emptyText={data && data.observations === 0 ? "Bu otel ve dönem için fiyat kaydı yok. Planlı arama tanımlayın; her çalışma bu grafiğe bir nokta ekler." : "Bu filtrede veri yok"} />
+          <LineChart series={series} height={compact ? 240 : 320} yFormat={f.y} tipFormat={f.tip} unit={f.unit} emphasizeKey="min" markSearchId={selectedSearchId} onPointClick={onOpenSearch ? (p) => onOpenSearch(p.searchId, p) : undefined}
+            emptyText={data && data.observations === 0 ? (schedNum ? "Bu plan seçili otel için bu dönemde fiyat üretmedi. Planı \"Tümü\" yapın veya dönemi genişletin." : "Bu otel ve dönem için fiyat kaydı yok. Planlı arama tanımlayın; her çalışma bu grafiğe bir nokta ekler.") : "Bu filtrede veri yok"} />
         )}
       </div>
       <div className="sr-row between center" style={{ marginTop: 8 }}>
-        <div className="muted small">{data ? `${data.observations} gözlem · ${series.length} seri · içi boş nokta = müsait değil` : ""}{data?.series?.length > 1 && metric !== "discount" ? <> · <label style={{ cursor: "pointer" }}><input type="checkbox" checked={showMin} onChange={(e) => setShowMin(e.target.checked)} /> "Sitelerin en ucuzu" çizgisi</label></> : null}</div>
+        <div className="muted small">{data ? `${data.observations} gözlem · ${series.length} seri · içi boş nokta = müsait değil${selectedSearchId != null ? " · kesikli çizgi = listede seçili arama" : ""}` : ""}{data?.series?.length > 1 && metric !== "discount" ? <> · <label style={{ cursor: "pointer" }}><input type="checkbox" checked={showMin} onChange={(e) => setShowMin(e.target.checked)} /> "Sitelerin en ucuzu" çizgisi</label></> : null}</div>
         <Button size="sm" variant="ghost" icon="list" onClick={() => setTable(!table)}>{table ? "Tabloyu gizle" : "Tablo görünümü"}</Button>
       </div>
       {table && data && (
@@ -138,5 +176,5 @@ export function PriceHistoryPanel({ api, base, extra = {}, compact = false, onOp
     </>
   );
   if (noHotels) return <Card title={title}><EmptyState icon="chart" title="Tanımlı otel yok" text="Grafik için önce otel ekleyin." action={emptyAction} /></Card>;
-  return compact ? <Card title={title} subtitle={data?.hotelName ? `${data.hotelName} · noktaya tıklayınca o arama açılır` : "Planlı ve anlık aramalardan derlenen fiyat seyri"}>{body}</Card> : body;
+  return compact ? <Card title={title} subtitle={scopeText ? `Gösterilen: ${scopeText} · noktaya tıklayınca o arama açılır` : "Planlı ve anlık aramalardan derlenen fiyat seyri"}>{body}</Card> : body;
 }

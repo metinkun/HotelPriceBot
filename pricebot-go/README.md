@@ -132,6 +132,10 @@ ve admin esdegerleri `GET /api/admin/reports/*?clientId=` (+ `GET /api/admin/rep
 sabit renk, acik/koyu palet, ici bos nokta = musait degil, legend ile seri gizleme, tablo gorunumu). Tasarim notlari:
 `docs/raporlar-analiz.md`.
 
+Gecmis ekraninda grafik <-> liste baglantisi: panelde "Planli arama" secimi (varsayilan: oteli iceren en guncel aktif plan),
+kapsam satiri, listede satir secince grafikte kesikli "secili arama" isaretcisi (`LineChart markSearchId`), plan adina tiklayinca
+plan filtresi. `price-history` yaniti `runs` (calistirma sayisi) ve `scheduleId` verildiyse `schedule{id,name,isActive}` doner.
+
 ## Gelistirme
 
 ```bash

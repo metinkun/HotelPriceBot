@@ -18,5 +18,5 @@ export { NotificationsView } from "./features/Notifications.jsx";
 export { SearchDetailModal } from "./features/SearchDetail.jsx";
 export { NOTIF_KIND, kindBadge } from "./features/Notifications.jsx";
 export { LineChart, HBar, Columns, Legend, Delta, chartColor, useIsDark, fmtCompact } from "./Chart.jsx";
-export { PriceHistoryPanel, ScopeBar, Kpis, qs, defaultScope, scopeQuery, rangeToDates, RANGE_PRESETS, METRICS, SOURCES, AXES, metricFmt } from "./features/PriceHistoryPanel.jsx";
+export { PriceHistoryPanel, ScopeBar, Kpis, qs, defaultScope, scopeQuery, rangeToDates, scheduleHotelIds, autoSchedule, RANGE_PRESETS, METRICS, SOURCES, AXES, metricFmt } from "./features/PriceHistoryPanel.jsx";
 export { ReportsView } from "./features/ReportsView.jsx";

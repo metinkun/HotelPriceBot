@@ -43,6 +43,11 @@ export default function ClientDetail({ param: clientId, navigate }) {
   const [resetInfo, setResetInfo] = useState(null); // sifre sifirlama linki sonucu
   const [userEdit, setUserEdit] = useState(null); // {id, email, name, pc, mobile}
   const [searchDetail, setSearchDetail] = useState(null);
+  // Son aramalar sekmesi: grafik <-> liste baglantisi (otel, plan, secili arama, plan filtresi)
+  const [chartHotel, setChartHotel] = useState("");
+  const [chartSchedule, setChartSchedule] = useState(null);
+  const [chartSearch, setChartSearch] = useState(null);
+  const [schedFilter, setSchedFilter] = useState(null);
   const [sites, setSites] = useState([]);
   const confirm = useConfirm(); const prompt = usePrompt(); const toast = useToast();
 
@@ -99,6 +104,14 @@ export default function ClientDetail({ param: clientId, navigate }) {
   };
   const showLogs = (u) => { setLogUser(u.email); setTab("logins"); };
   const openSearch = async (x) => { try { setSearchDetail(await api(`/api/admin/searches/${x.id}`)); } catch (e) { toast.error(e.message); } };
+  const schedName = (id) => (data?.schedules || []).find((x) => x.id === id)?.name || `Planlı arama #${id}`;
+  // Satira tek tiklama: grafigi o aramanin planina/oteline gecir ve noktayi isaretle (detay cift tiklamayla veya goz ikonuyla)
+  const selectSearchRow = (s) => {
+    setChartSearch(s.id);
+    const ids = (parseReq(s.request).hotelIds || []).map(String);
+    if (chartHotel && ids.length && !ids.includes(String(chartHotel))) setChartHotel(ids[0]);
+    setChartSchedule(s.scheduleId ? s.scheduleId : "");
+  };
   const devLimit = (u) => { const pc = u.maxDevicesPc ?? lim.limits.maxDevicesPc, mb = u.maxDevicesMobile ?? lim.limits.maxDevicesMobile; return `${inf(pc)} pc · ${inf(mb)} mobil${u.maxDevicesPc != null || u.maxDevicesMobile != null ? " (özel)" : ""}`; };
   const openDevices = async (u) => { try { setDevUser({ user: u, devices: await api(`/api/admin/portal-users/${u.id}/devices`) }); } catch (e) { toast.error(e.message); } };
   const removeDevice = async (d) => {
@@ -224,10 +237,18 @@ export default function ClientDetail({ param: clientId, navigate }) {
           )}
           {tab === "searches" && (<>
             <div style={{ marginBottom: 14 }}>
-              <PriceHistoryPanel api={api} base="/api/admin/reports" extra={{ clientId: Number(clientId) }} compact onOpenSearch={(id) => openSearch({ id })} />
-              <div className="muted small" style={{ marginTop: 6 }}>Tüm raporlar: <a href={`#reports/${clientId}`}>Raporlar › bu müşteri</a></div>
+              <PriceHistoryPanel api={api} base="/api/admin/reports" extra={{ clientId: Number(clientId) }} compact hotelId={chartHotel} onHotelChange={setChartHotel} scheduleId={chartSchedule} onScheduleChange={setChartSchedule} selectedSearchId={chartSearch}
+                onOpenSearch={(id) => { setChartSearch(Number(id)); openSearch({ id }); }} />
+              <div className="muted small sr-row between center" style={{ marginTop: 6 }}>
+                <span>Tüm raporlar: <a href={`#reports/${clientId}`}>Raporlar › bu müşteri</a> · listede satıra tıklayınca grafik o aramanın planına geçer ve noktası işaretlenir</span>
+                {schedFilter && <Button size="sm" variant="secondary" icon="x" onClick={() => setSchedFilter(null)}>"{schedName(schedFilter)}" filtresini kaldır</Button>}
+              </div>
             </div>
-            <DataTable rows={searches} dense onRowDoubleClick={openSearch} columns={[{ key: "createdAt", title: "Zaman", primary: true, render: (s) => fmtDate(s.createdAt), filterValue: (s) => fmtDate(s.createdAt) }, { key: "kind", title: "Tür", render: (s) => (s.kind === "packages" ? "Paket" : "Otel") + " · " + (parseReq(s.request).hotelIds || []).length + " otel" }, { key: "status", title: "Durum", render: (s) => <Badge tone={statusTone(s.status)}>{statusLabel(s.status)}</Badge>, filterValue: (s) => statusLabel(s.status) }, { key: "scheduleId", title: "Kaynak", render: (s) => (s.scheduleId ? <Badge tone="info" dot={false}>planlı</Badge> : <Badge tone="neutral" dot={false}>anlık</Badge>), filterValue: (s) => (s.scheduleId ? "planlı" : "anlık") }, { key: "finishedAt", title: "Bitiş", render: (s) => fmtDate(s.finishedAt), hideOnMobile: true, filterValue: (s) => fmtDate(s.finishedAt) }]}
+            <DataTable rows={schedFilter ? searches.filter((s) => s.scheduleId === schedFilter) : searches} dense selectedKey={chartSearch} onRowClick={selectSearchRow} onRowDoubleClick={openSearch} columns={[{ key: "createdAt", title: "Zaman", primary: true, render: (s) => fmtDate(s.createdAt), filterValue: (s) => fmtDate(s.createdAt) }, { key: "kind", title: "Tür", render: (s) => (s.kind === "packages" ? "Paket" : "Otel") + " · " + (parseReq(s.request).hotelIds || []).length + " otel" }, { key: "status", title: "Durum", render: (s) => <Badge tone={statusTone(s.status)}>{statusLabel(s.status)}</Badge>, filterValue: (s) => statusLabel(s.status) },
+              { key: "scheduleId", title: "Kaynak", filterValue: (s) => (s.scheduleId ? schedName(s.scheduleId) : "anlık"), render: (s) => (s.scheduleId
+                ? <a href="#" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSchedFilter(s.scheduleId); setChartSchedule(s.scheduleId); }} title="Listeyi ve grafiği bu plana daralt" style={{ textDecoration: "none" }}><Badge tone="info" dot={false}>{schedName(s.scheduleId)}</Badge></a>
+                : <Badge tone="neutral" dot={false}>anlık</Badge>) },
+              { key: "finishedAt", title: "Bitiş", render: (s) => fmtDate(s.finishedAt), hideOnMobile: true, filterValue: (s) => fmtDate(s.finishedAt) }]}
               actions={(s) => [{ icon: "eye", title: "Arama detayı", onClick: openSearch }]} empty={{ icon: "history", title: "Arama kaydı yok" }} />
           </>)}
           {tab === "logins" && (

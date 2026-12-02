@@ -64,8 +64,9 @@ export function Legend({ series, hidden, onToggle, colorOf }) {
 }
 
 /** Cok serili zaman cizgisi. series: [{key,label,points:[{t,v,available,...}]}]
- *  yFormat: eksen/ipucu bicimi; onPointClick(point, series); emphasizeKey: kalin cizilecek seri ("min") */
-export function LineChart({ series = [], height = 280, yFormat = fmtCompact, tipFormat = fmtFull, unit = "", onPointClick, emptyText = "Bu filtrede veri yok", legend = true, emphasizeKey, colorOf, className }) {
+ *  yFormat: eksen/ipucu bicimi; onPointClick(point, series); emphasizeKey: kalin cizilecek seri ("min");
+ *  markSearchId: bu aramaya ait nokta(lar) dikey cizgi + etiketle isaretlenir (listede secili satir <-> grafik baglantisi) */
+export function LineChart({ series = [], height = 280, yFormat = fmtCompact, tipFormat = fmtFull, unit = "", onPointClick, emptyText = "Bu filtrede veri yok", legend = true, emphasizeKey, colorOf, className, markSearchId, markLabel = "seçili arama" }) {
   const dark = useIsDark();
   const ref = useRef(null); const width = useSize(ref);
   const [hidden, setHidden] = useState(new Set());
@@ -104,6 +105,9 @@ export function LineChart({ series = [], height = 280, yFormat = fmtCompact, tip
   // uc etiketleri (<=4 seri): cakisanlari atla
   const endLabels = []; if (visible.length <= 4) { const used = []; visible.forEach((s, i) => { const last = [...s.points].reverse().find((p) => p.v != null); if (!last) return; const yy = y(last.v); if (used.some((u) => Math.abs(u - yy) < 13)) return; used.push(yy); endLabels.push({ x: x(parseT(last.t).getTime()), y: yy, text: yFormat(last.v) + unit, i }); }); }
   const tipLeft = hover ? Math.min(hover.px + 12, W - 230) : 0;
+  // secili arama isaretcisi: gorunur serilerde searchId eslesen ilk nokta
+  let mark = null;
+  if (markSearchId != null) { for (const s of visible) { const p = s.points.find((q) => String(q.searchId) === String(markSearchId)); if (p) { mark = { px: x(parseT(p.t).getTime()), p }; break; } } }
   return (
     <div ref={ref} className={cx("sr-chart", className)}>
       <svg width={W} height={H} onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label="Fiyat grafiği">
@@ -120,11 +124,16 @@ export function LineChart({ series = [], height = 280, yFormat = fmtCompact, tip
                 const px = x(parseT(p.t).getTime()); const hv = hover && hover.t === p.t;
                 if (p.v == null) return <circle key={j} cx={px} cy={H - pad.b - 4} r={3.5} fill="var(--surface)" stroke={c.color} strokeWidth="1.5" className="sr-pt-hollow" />;
                 const single = segs.some((sg) => sg.length === 1 && sg[0] === p);
-                return (hv || single || s.points.length <= 24) ? <circle key={j} cx={px} cy={y(p.v)} r={hv ? 5 : 3.5} fill={c.color} stroke="var(--surface)" strokeWidth="2" style={{ cursor: onPointClick ? "pointer" : "default" }} onClick={() => onPointClick && onPointClick(p, s)} /> : null;
+                const mk = markSearchId != null && String(p.searchId) === String(markSearchId);
+                return (hv || single || mk || s.points.length <= 24) ? <circle key={j} cx={px} cy={y(p.v)} r={hv || mk ? 5 : 3.5} fill={c.color} stroke={mk ? "var(--text)" : "var(--surface)"} strokeWidth="2" style={{ cursor: onPointClick ? "pointer" : "default" }} onClick={() => onPointClick && onPointClick(p, s)} /> : null;
               })}
             </g>);
         })}
         {endLabels.map((l, k) => <text key={k} x={Math.min(l.x + 6, W - 4)} y={l.y + 4} className="sr-axis strong" textAnchor={l.x + 60 > W ? "end" : "start"} dy={l.x + 60 > W ? -10 : 0}>{l.text}</text>)}
+        {mark && <g className="sr-mark" pointerEvents="none">
+          <line x1={mark.px} x2={mark.px} y1={pad.t} y2={H - pad.b} />
+          <text x={mark.px + (mark.px + 90 > W ? -6 : 6)} y={pad.t + 10} textAnchor={mark.px + 90 > W ? "end" : "start"}>{markLabel}</text>
+        </g>}
         {hover && <line x1={hover.px} x2={hover.px} y1={pad.t} y2={H - pad.b} className="sr-crosshair" />}
       </svg>
       {hover && hoverRows.length > 0 && (

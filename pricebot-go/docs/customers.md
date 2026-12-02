@@ -42,8 +42,13 @@ Portal API'si (`/api/portal/*`, Bearer JWT, rol `portal`): `auth/login`, `me`, `
 
 ### Raporlar (portal)
 
-- **Gecmis** ekraninin ustunde "Fiyat degisimi" paneli: varsayilan ilk otel, tum siteler, son 90 gun; otel/site/olcu
-  (toplam, gecelik, indirim %)/eksen (arama tarihi, giris tarihi)/donem/kaynak secilebilir; noktaya tiklaninca o arama acilir.
+- **Gecmis** ekraninin ustunde "Fiyat degisimi" paneli: varsayilan ilk otel + o oteli iceren en guncel aktif **planli arama**
+  (yoksa tum aramalar), tum siteler, son 90 gun; otel/plan/site/olcu (toplam, gecelik, indirim %)/eksen (arama tarihi, giris
+  tarihi)/donem/kaynak secilebilir. Baslikta kapsam yazar ("Gosterilen: otel · plan · donem · N calistirma"). Grafik ile
+  alttaki liste iki yonlu baglidir: noktaya tiklaninca o arama acilir; listede satira tiklaninca grafik o aramanin planina
+  gecer (anlik aramada "Tumu") ve nokta kesikli cizgiyle isaretlenir; Kaynak sutunundaki plan adina tiklaninca liste ve grafik
+  o plana daraltilir (`#history/s<planId>`). Tek plan secmek parametreleri (gece, kisi) ayni oldugu icin fiyatlari birebir
+  karsilastirir; farkli planlar karistirildiginda sahte dalgalanma olusabilir.
 - **Raporlar** sayfasi (sol menu > Takip): ustte donem + kaynak filtresi tum sekmeleri kapsar. Sekmeler: Fiyat gecmisi,
   Site karsilastirma (son fiyat / donem ortalamasi / en dusuk; istatistik tablosu), Otel karsilastirma (birden fazla otel,
   tek site veya "sitelerin en ucuzu"), Oda fiyatlari (otel + site; oda/pansiyon serileri ve son oda listesi), Site performansi
