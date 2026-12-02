@@ -40,6 +40,16 @@ Portal API'si (`/api/portal/*`, Bearer JWT, rol `portal`): `auth/login`, `me`, `
 `searches` (POST/GET/GET {id}), `schedules` (GET/POST/PUT/DELETE, POST {id}/run),
 `hotels/{id}/details[?provider=&peek=]`, `hotels/{id}/details/refresh`, `notifications`, `notifications/read`.
 
+### Raporlar (portal)
+
+- **Gecmis** ekraninin ustunde "Fiyat degisimi" paneli: varsayilan ilk otel, tum siteler, son 90 gun; otel/site/olcu
+  (toplam, gecelik, indirim %)/eksen (arama tarihi, giris tarihi)/donem/kaynak secilebilir; noktaya tiklaninca o arama acilir.
+- **Raporlar** sayfasi (sol menu > Takip): ustte donem + kaynak filtresi tum sekmeleri kapsar. Sekmeler: Fiyat gecmisi,
+  Site karsilastirma (son fiyat / donem ortalamasi / en dusuk; istatistik tablosu), Otel karsilastirma (birden fazla otel,
+  tek site veya "sitelerin en ucuzu"), Oda fiyatlari (otel + site; oda/pansiyon serileri ve son oda listesi), Site performansi
+  (en ucuz olma, musaitlik, hata, sure), Ozet (KPI'lar, gunluk aktivite, en cok degisen oteller).
+- Veri kaynagi planli ve anlik aramalardir; planli arama tanimlanmamis musteride grafik bos kalir (yonlendirme gosterilir).
+
 ## Admin paneli (`/admin/`)
 
 - Musteriler: olustur, plan ata, API anahtari uret/iptal, **Siteler & portal** ekrani: musteri tipi, site ac/kapa,
@@ -51,6 +61,10 @@ Portal API'si (`/api/portal/*`, Bearer JWT, rol `portal`): `auth/login`, `me`, `
   ("Sadece ara") -> "Ara ve ekle". Ulke alani `TRNC` ise Turkiye/yurt disi sehirlerindeki adaylar elenir; belirsiz
   (ikinci aday cok yakin) eslesmeler eklenmez, elle URL girilir.
 - Detay Degisiklikleri / Bildirimler: tum otellerdeki degisiklik gecmisi, son gunluk kontrol raporu, admin bildirimleri.
+
+- **Raporlar** (Operasyon): musteri secerek portaldaki raporlarin aynisi (`/api/admin/reports/*?clientId=`), "Sistem geneli"
+  secenegi ile tum musteriler: gunluk arama, musteri bazinda site cagrisi, en cok sorgulanan oteller, site performansi.
+  Musteri detayi > Son aramalar sekmesinde de kompakt fiyat degisimi paneli vardir.
 
 ## Veri modeli (0003_portal.sql, 0004_details.sql)
 

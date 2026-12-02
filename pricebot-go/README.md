@@ -121,6 +121,17 @@ cd ui-portal && npm install && npx vite --port 5174 # http://localhost:5174/port
 node ui-kit/shot.mjs "http://localhost:5173/admin/#hotels" out.png --token pricebot_admin_token=<jwt> [--mobile] [--dark]
 ```
 
+## Raporlar (grafikler)
+
+Arama gecmisindeki sonuc JSON'lari (`searches.result`) her istekte gozleme cevrilir (`internal/reports`): otel x site x arama
+basina fiyat, liste fiyati, indirim, musaitlik, oda listesi, hata ve sure. Ek tablo yok; donem filtresi (varsayilan 90 gun,
+en fazla 400 gun) ile en fazla 3000 arama okunur. Uclar: `GET /api/portal/reports/{filters|price-history|compare|hotels|rooms|sites|usage|summary}`
+ve admin esdegerleri `GET /api/admin/reports/*?clientId=` (+ `GET /api/admin/reports/system`). Ortak sorgu parametreleri:
+`from`, `to` (YYYY-MM-DD), `source` (all|scheduled|instant), `kind` (prices|packages|all), `providers` (virgullu), `hotelId`,
+`axis` (searched|checkin), `metric` (total|nightly|list|discount). Grafikler `ui-kit/src/Chart.jsx` (bagimsiz SVG; site basina
+sabit renk, acik/koyu palet, ici bos nokta = musait degil, legend ile seri gizleme, tablo gorunumu). Tasarim notlari:
+`docs/raporlar-analiz.md`.
+
 ## Gelistirme
 
 ```bash

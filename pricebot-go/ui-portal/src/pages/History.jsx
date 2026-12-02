@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api, fmtDate, parseReq } from "../api.js";
-import { PageHeader, Card, DataTable, Badge, Alert, EmptyState, Button, SearchDetailModal, statusTone, statusLabel } from "@kit";
+import { PageHeader, Card, DataTable, Badge, Alert, EmptyState, Button, SearchDetailModal, PriceHistoryPanel, statusTone, statusLabel } from "@kit";
 import ResultTable from "./ResultTable.jsx";
 
 export default function History({ me, param }) {
@@ -24,6 +24,11 @@ export default function History({ me, param }) {
     <div>
       <PageHeader title="Arama geçmişi" description="Anlık ve planlı aramaların sonuçları. Soldan bir arama seçin; süren aramalar kendiliğinden güncellenir. Çift tıklayınca tüm detay ayrı pencerede açılır." actions={schedFilter ? <Button variant="secondary" icon="x" onClick={() => { location.hash = "history"; }}>Planlı arama #{schedFilter} filtresini kaldır</Button> : null} />
       {err && <Alert tone="bad">{err}</Alert>}
+      <div style={{ marginBottom: 16 }}>
+        <PriceHistoryPanel api={api} base="/api/portal/reports" compact onOpenSearch={(id) => { open(id); document.getElementById("history-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+          emptyAction={<Button size="sm" icon="plus" onClick={() => { location.hash = "hotels"; }}>Otel ekle</Button>} />
+        <div className="muted small" style={{ marginTop: 6 }}>Daha fazla grafik ve filtre için <a href="#reports">Raporlar</a> sayfasına gidin.</div>
+      </div>
       <div className="sr-row start" style={{ gap: 16 }}>
         <div style={{ flex: "1 1 360px", maxWidth: 480, minWidth: 0 }}>
           <DataTable dense rows={schedFilter ? list.filter((s) => s.scheduleId === schedFilter) : list} loading={loading} pageSize={30} selectedKey={sel?.id} onRowClick={(s) => open(s.id)} onRowDoubleClick={async (s) => { try { setDetail({ search: await api("/api/portal/searches/" + s.id) }); } catch (e) { setErr(e.message); } }}
@@ -34,7 +39,7 @@ export default function History({ me, param }) {
             ]}
             empty={{ icon: "history", title: "Kayıt yok", text: "Henüz arama yapılmadı." }} />
         </div>
-        <div style={{ flex: "2 1 520px", minWidth: 0 }}>
+        <div id="history-detail" style={{ flex: "2 1 520px", minWidth: 0 }}>
           {!sel ? <Card><EmptyState icon="search" title="Bir arama seçin" text="Detay ve karşılaştırma tablosu burada görünür." /></Card> : (
             <Card title={`Arama #${sel.id}`} subtitle={`${sel.result?.checkIn || ""} → ${sel.result?.checkOut || ""} · ${fmtDate(sel.createdAt)}`} actions={<><Badge tone={statusTone(sel.status)}>{statusLabel(sel.status)}</Badge>{sel.scheduleId && <Badge tone="info" dot={false}>planlı</Badge>}</>}>
               {sel.error && <Alert tone="bad">{sel.error}</Alert>}

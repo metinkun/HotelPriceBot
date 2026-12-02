@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Ekran goruntusu araci (gelistirme): headless Chrome + CDP, puppeteer gerekmez (Node 22 WebSocket).
-// Kullanim: node ui-kit/shot.mjs <url> <out.png> [--token KEY=VALUE] [--width 1400] [--height 900] [--mobile] [--dark] [--wait 1500] [--click <css> ...]
+// Kullanim: node ui-kit/shot.mjs <url> <out.png> [--token KEY=VALUE] [--eval <js>] [--width 1400] [--height 900] [--mobile] [--dark] [--wait 1500] [--click <css> ...]
 //   --token pricebot_admin_token=<jwt>  -> localStorage'a yazilir (giris atlanir)
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -43,6 +43,12 @@ try {
     const r = await send("Runtime.evaluate", { expression: `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.scrollIntoView({ block: "center" }); el.click(); return true; })()`, returnByValue: true });
     if (!r.result?.value) console.error("click: secici bulunamadi:", sel);
     await sleep(900);
+  }
+  // --eval <js>: sayfada calistirip sonucu (JSON) stderr'e yazar (hata ayiklama)
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] !== "--eval") continue;
+    const r = await send("Runtime.evaluate", { expression: args[++i], returnByValue: true });
+    console.error("eval:", JSON.stringify(r.result?.value ?? r.exceptionDetails?.text ?? null));
   }
   const metrics = await send("Page.getLayoutMetrics");
   const fullH = flag("--full") ? Math.min(Math.ceil(metrics.cssContentSize.height), 6000) : height;

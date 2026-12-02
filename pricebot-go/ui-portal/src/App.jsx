@@ -13,6 +13,7 @@ import HotelDetail from "./pages/HotelDetail.jsx";
 import HotelStatic from "./pages/HotelStatic.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 import Notifications from "./pages/Notifications.jsx";
+import Reports from "./pages/Reports.jsx";
 
 // key, menu etiketi, ikon, bilesen, ust cubuk basligi, (menu grubu). Etiketi bos olanlar menude gorunmez.
 const PAGES = [
@@ -21,6 +22,7 @@ const PAGES = [
   { key: "hotels", label: "Otellerim", icon: "building", comp: Hotels, title: "Otellerim", section: "Takip" },
   { key: "schedules", label: "Planlı Aramalar", icon: "calendar", comp: Schedules, title: "Planlı aramalar" },
   { key: "history", label: "Geçmiş", icon: "history", comp: History, title: "Arama geçmişi" },
+  { key: "reports", label: "Raporlar", icon: "activity", comp: Reports, title: "Raporlar" },
   { key: "sites", label: "Siteler", icon: "globe", comp: Sites, title: "Siteler", section: "Hesap" },
   { key: "devices", label: "Cihazlarım", icon: "smartphone", comp: Devices, title: "Cihazlarım" },
   { key: "notifications", label: "Bildirimler", icon: "bell", comp: Notifications, title: "Bildirimler" },

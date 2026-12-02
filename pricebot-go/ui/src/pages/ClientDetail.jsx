@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api, download, fmtDate, parseReq, WEEKDAYS_SHORT } from "../api.js";
-import { PageHeader, Card, Stat, DataTable, Button, Modal, FormModal, Field, Input, Select, FormGrid, Badge, Alert, Tabs, KeyBox, Switch, Skeleton, KV, SitePicker, SearchDetailModal, useConfirm, usePrompt, useToast, statusTone, statusLabel } from "@kit";
+import { PageHeader, Card, Stat, DataTable, Button, Modal, FormModal, Field, Input, Select, FormGrid, Badge, Alert, Tabs, KeyBox, Switch, Skeleton, KV, SitePicker, SearchDetailModal, PriceHistoryPanel, useConfirm, usePrompt, useToast, statusTone, statusLabel } from "@kit";
 import { loginLogColumns } from "./LoginLogs.jsx";
 
 const TYPE = { api: "API entegrasyonu", portal: "Web portal", both: "API + portal" };
@@ -222,10 +222,14 @@ export default function ClientDetail({ param: clientId, navigate }) {
             <DataTable rows={data.schedules} dense onRowDoubleClick={(s) => navigate("schedules")} columns={[{ key: "name", title: "Planlı arama", primary: true, sub: (s) => (s.startsOn || s.endsOn ? `${s.startsOn || "…"} → ${s.endsOn || "…"}` : "") }, { key: "time", title: "Zaman", render: (s) => `${s.weekdays.length ? s.weekdays.map((d) => WEEKDAYS_SHORT[d]).join(", ") : "Her gün"} ${s.runTime}` }, { key: "nextRunAt", title: "Sonraki", render: (s) => fmtDate(s.nextRunAt), filterValue: (s) => fmtDate(s.nextRunAt) }, { key: "lastRunAt", title: "Son", render: (s) => fmtDate(s.lastRunAt), hideOnMobile: true, filterValue: (s) => fmtDate(s.lastRunAt) }, { key: "isActive", title: "Durum", render: (s) => (s.isActive ? <Badge tone="ok">aktif</Badge> : <Badge tone="neutral">pasif</Badge>), filterValue: (s) => (s.isActive ? "aktif" : "pasif") }]}
               actions={(s) => [{ icon: "history", title: "Geçmiş çalışmalar (Planlı Aramalar sayfası)", onClick: () => navigate("schedules") }]} empty={{ icon: "calendar", title: "Planlı arama yok" }} />
           )}
-          {tab === "searches" && (
+          {tab === "searches" && (<>
+            <div style={{ marginBottom: 14 }}>
+              <PriceHistoryPanel api={api} base="/api/admin/reports" extra={{ clientId: Number(clientId) }} compact onOpenSearch={(id) => openSearch({ id })} />
+              <div className="muted small" style={{ marginTop: 6 }}>Tüm raporlar: <a href={`#reports/${clientId}`}>Raporlar › bu müşteri</a></div>
+            </div>
             <DataTable rows={searches} dense onRowDoubleClick={openSearch} columns={[{ key: "createdAt", title: "Zaman", primary: true, render: (s) => fmtDate(s.createdAt), filterValue: (s) => fmtDate(s.createdAt) }, { key: "kind", title: "Tür", render: (s) => (s.kind === "packages" ? "Paket" : "Otel") + " · " + (parseReq(s.request).hotelIds || []).length + " otel" }, { key: "status", title: "Durum", render: (s) => <Badge tone={statusTone(s.status)}>{statusLabel(s.status)}</Badge>, filterValue: (s) => statusLabel(s.status) }, { key: "scheduleId", title: "Kaynak", render: (s) => (s.scheduleId ? <Badge tone="info" dot={false}>planlı</Badge> : <Badge tone="neutral" dot={false}>anlık</Badge>), filterValue: (s) => (s.scheduleId ? "planlı" : "anlık") }, { key: "finishedAt", title: "Bitiş", render: (s) => fmtDate(s.finishedAt), hideOnMobile: true, filterValue: (s) => fmtDate(s.finishedAt) }]}
               actions={(s) => [{ icon: "eye", title: "Arama detayı", onClick: openSearch }]} empty={{ icon: "history", title: "Arama kaydı yok" }} />
-          )}
+          </>)}
           {tab === "logins" && (
             <DataTable rows={(logs || []).filter((l) => !logUser || l.email === logUser)} loading={logs === null} dense pageSize={50} columns={loginLogColumns()}
               toolbar={<Select value={logUser} onChange={(e) => setLogUser(e.target.value)} style={{ width: 240 }}><option value="">Tüm kullanıcılar</option>{data.portalUsers.map((u) => <option key={u.id} value={u.email}>{u.email}</option>)}</Select>}

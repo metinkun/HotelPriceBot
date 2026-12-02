@@ -6,6 +6,7 @@ import Clients from "./pages/Clients.jsx";
 import ClientDetail from "./pages/ClientDetail.jsx";
 import Plans from "./pages/Plans.jsx";
 import Usage from "./pages/Usage.jsx";
+import Reports from "./pages/Reports.jsx";
 import Logs from "./pages/Logs.jsx";
 import Hotels from "./pages/Hotels.jsx";
 import Admins from "./pages/Admins.jsx";
@@ -28,6 +29,7 @@ const PAGES = [
   { key: "schedules", label: "Planlı Aramalar", icon: "calendar", comp: Schedules, title: "Planlı aramalar" },
   { key: "approvals", label: "Onay Bekleyenler", icon: "clipboardCheck", comp: Approvals, title: "Onay bekleyen işlemler" },
   { key: "usage", label: "Kullanım", icon: "chart", comp: Usage, title: "Kullanım", section: "Operasyon" },
+  { key: "reports", label: "Raporlar", icon: "activity", comp: Reports, title: "Raporlar" },
   { key: "logs", label: "İstek Logları", icon: "list", comp: Logs, title: "İstek logları" },
   { key: "loginlogs", label: "Giriş Logları", icon: "logIn", comp: LoginLogs, title: "Giriş logları" },
   { key: "sites", label: "Site Yönetimi", icon: "globe", comp: Sites, title: "Site yönetimi", section: "Otel" },

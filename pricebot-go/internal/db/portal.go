@@ -384,6 +384,55 @@ func (d *DB) ListSearches(ctx context.Context, clientID int, scheduleID *int, li
 	return out, rows.Err()
 }
 
+// ListSearchesRange rapor icin: tarih araligindaki TAMAMLANMIS aramalar (sonuc govdesiyle). clientID nil = tum musteriler.
+func (d *DB) ListSearchesRange(ctx context.Context, clientID *int, from, to time.Time, scheduleID *int, kind string, limit int) ([]Search, error) {
+	if limit <= 0 || limit > 5000 {
+		limit = 2000
+	}
+	q := `SELECT ` + searchCols + ` FROM searches WHERE status='done' AND result IS NOT NULL AND created_at >= $1 AND created_at < $2`
+	args := []any{from, to}
+	if clientID != nil {
+		args = append(args, *clientID)
+		q += fmt.Sprintf(` AND client_id=$%d`, len(args))
+	}
+	if scheduleID != nil {
+		args = append(args, *scheduleID)
+		q += fmt.Sprintf(` AND schedule_id=$%d`, len(args))
+	}
+	if kind != "" {
+		args = append(args, kind)
+		q += fmt.Sprintf(` AND kind=$%d`, len(args))
+	}
+	args = append(args, limit)
+	q += fmt.Sprintf(` ORDER BY created_at ASC LIMIT $%d`, len(args))
+	rows, err := d.Pool.Query(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Search{}
+	for rows.Next() {
+		s, err := scanSearch(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *s)
+	}
+	return out, rows.Err()
+}
+
+// SearchDateBounds musterinin (veya tum) tamamlanmis aramalarinin ilk/son tarihi ve sayisi.
+func (d *DB) SearchDateBounds(ctx context.Context, clientID *int) (first, last *time.Time, n int, err error) {
+	q := `SELECT min(created_at), max(created_at), count(*) FROM searches WHERE status='done' AND result IS NOT NULL`
+	args := []any{}
+	if clientID != nil {
+		q += ` AND client_id=$1`
+		args = append(args, *clientID)
+	}
+	err = d.Pool.QueryRow(ctx, q, args...).Scan(&first, &last, &n)
+	return
+}
+
 // UnfinishedSearches acilista yarim kalan aramalar (status queued/running).
 func (d *DB) UnfinishedSearches(ctx context.Context) ([]int64, error) {
 	rows, err := d.Pool.Query(ctx, `SELECT id FROM searches WHERE status IN ('queued','running')`)
