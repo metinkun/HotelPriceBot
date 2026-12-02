@@ -104,7 +104,9 @@ export function LineChart({ series = [], height = 280, yFormat = fmtCompact, tip
   const hoverRows = hover ? visible.map((s, i) => ({ s, i, p: s.points.find((p) => p.t === hover.t) })).filter((r) => r.p) : [];
   // uc etiketleri (<=4 seri): cakisanlari atla
   const endLabels = []; if (visible.length <= 4) { const used = []; visible.forEach((s, i) => { const last = [...s.points].reverse().find((p) => p.v != null); if (!last) return; const yy = y(last.v); if (used.some((u) => Math.abs(u - yy) < 13)) return; used.push(yy); endLabels.push({ x: x(parseT(last.t).getTime()), y: yy, text: yFormat(last.v) + unit, i }); }); }
-  const tipLeft = hover ? Math.min(hover.px + 12, W - 230) : 0;
+  // Ipucu: cizginin sagina acilir; sag yarida (nokta sag kenara yaklasinca) cizginin soluna gecer, boylece kesilmez ve noktayi ortmez
+  const tipFlip = hover ? hover.px > W * 0.55 : false;
+  const tipPos = hover ? (tipFlip ? { right: Math.max(0, W - hover.px + 12) } : { left: hover.px + 12 }) : {};
   // secili arama isaretcisi: gorunur serilerde searchId eslesen ilk nokta
   let mark = null;
   if (markSearchId != null) { for (const s of visible) { const p = s.points.find((q) => String(q.searchId) === String(markSearchId)); if (p) { mark = { px: x(parseT(p.t).getTime()), p }; break; } } }
@@ -137,7 +139,7 @@ export function LineChart({ series = [], height = 280, yFormat = fmtCompact, tip
         {hover && <line x1={hover.px} x2={hover.px} y1={pad.t} y2={H - pad.b} className="sr-crosshair" />}
       </svg>
       {hover && hoverRows.length > 0 && (
-        <div className="sr-tip" style={{ left: tipLeft, top: 6 }}>
+        <div className="sr-tip" style={{ ...tipPos, top: 6 }}>
           <div className="sr-tip-h">{fmtX(hover.t)}</div>
           {hoverRows.sort((a, b) => (a.p.v ?? Infinity) - (b.p.v ?? Infinity)).map(({ s, i, p }) => { const c = col(s, i); return (
             <div key={s.key} className="sr-tip-row" onClick={() => onPointClick && onPointClick(p, s)} style={{ cursor: onPointClick ? "pointer" : "default" }}>
